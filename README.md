@@ -5,6 +5,35 @@ Most companies look at 401(k) participants, see they have higher savings, and co
 
 ---
 
+## The Business Problem
+
+A **401(k)** is a US employer-sponsored retirement savings plan. Employees who enrol can contribute a portion of their salary pre-tax; many employers match contributions up to a limit. The question every HR and benefits team wants to answer is simple:
+
+> **Does enrolling in the 401(k) plan actually cause employees to accumulate more wealth — or do people who were already good savers just happen to enrol?**
+
+This matters because the answer determines whether it's worth spending money on enrollment campaigns, employer matching, and financial education. If the effect is mostly selection bias, those dollars are wasted.
+
+### The Data
+
+The analysis uses **9,915 US households** from the Survey of Income and Program Participation (SIPP), a government longitudinal survey. Each row is one household observed at a point in time.
+
+| Variable | Plain English | Role |
+|----------|--------------|------|
+| `net_tfa` | Net financial assets — total savings + investments (excl. home equity & pension) | **Outcome** — what we want to increase |
+| `p401` | Does this household currently participate in a 401(k) plan? (yes/no) | **Treatment** — what we're evaluating |
+| `e401` | Does this household's employer *offer* a 401(k) plan? (yes/no) | **Instrument** — company policy, not the employee's choice |
+| `inc` | Annual family income | Confounder — higher earners both enrol more and save more |
+| `age` | Age of household head | Confounder — older workers save more and are more likely to enrol |
+| `educ` | Years of education | Confounder — more educated workers earn more and plan ahead |
+| `fsize` | Family size | Confounder — larger families have more spending constraints |
+| `marr` | Married (yes/no) | Confounder |
+| `twoearn` | Two-earner household (yes/no) | Confounder |
+| `pira` | Has an individual IRA (yes/no) | Confounder — proxy for savings propensity |
+
+**The core challenge:** people who enrol in 401(k) plans are not a random sample. They earn more, are more educated, and are more financially motivated than non-participants. A naive comparison of their savings is measuring self-selection, not the plan's causal effect.
+
+---
+
 ## The Finding
 
 Naive analysis overstates the program's effect by nearly **2×**.
@@ -171,17 +200,11 @@ jupyter lab
 
 ## Dataset
 
-**401(k) Savings** — Chernozhukov et al. (2018), N = 9,915 households, Survey of Income and Program Participation (SIPP).
+**401(k) Savings** — N = 9,915 US households, Survey of Income and Program Participation (SIPP). Variables and context are described in [The Business Problem](#the-business-problem) above.
 
-| Variable | Role | Description |
-|----------|------|-------------|
-| `net_tfa` | Outcome Y | Net total financial assets ($) |
-| `p401` | Treatment T | 401k participation — *endogenous* |
-| `e401` | Instrument Z | 401k eligibility (employer-assigned) — *quasi-exogenous* |
-| `age`, `inc`, `educ`, `fsize` | Covariates | Demographics and income |
-| `marr`, `twoearn`, `pira` | Covariates | Household structure, IRA status |
+Data is loaded automatically at runtime from the public `doubleml` package — no download required.
 
-The key insight: eligibility (`e401`) is largely employer-determined and makes a clean instrument — employees can't self-select into eligibility the way they can into participation.
+Source: Chernozhukov et al. (2018), originally from Poterba, Venti & Wise (1994, 1995).
 
 ---
 
