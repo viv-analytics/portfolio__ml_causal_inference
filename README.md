@@ -1,7 +1,8 @@
-# Does Your 401(k) Program Actually Work?
+# Causal Inference for 401(k) Policy Evaluation
 
-Most companies look at 401(k) participants, see they have higher savings, and conclude the program works.
-**That analysis is wrong** — and this project shows exactly why, then fixes it with four causal inference methods, stress-tests the result against unmeasured confounding, and cross-validates it with a natural experiment.
+Companies spend millions on 401(k) matching and enrollment campaigns. But do the plans actually cause employees to save more — or do people who were already good savers simply choose to enrol?
+
+This project answers that question using five causal inference methods on 9,915 households. The short answer: the true effect is **real but half the size** a naive analysis would tell you.
 
 ---
 
