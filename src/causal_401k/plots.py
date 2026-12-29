@@ -204,7 +204,7 @@ def plot_ate_comparison(
     ax.set_yticklabels(methods)
     ax.set_xlabel("Average Treatment Effect on Net Financial Assets ($)")
     ax.set_title(
-        "Causal Methods Agree: 401(k) Participation Adds ~$8K-$12K in Wealth",
+        "Adjusted Estimates Fall Well Below the Naive Gap",
         fontsize=11, fontweight="bold",
     )
 
@@ -465,7 +465,7 @@ def plot_refutation_results(
     ax.set_yticklabels(names)
     ax.set_xlabel("Refuted Effect ($)")
     ax.set_title(
-        "Robustness Checks: The $9,900 Estimate Survives All Four Tests",
+        "Robustness Checks: The Estimate Passes All Four Refutation Tests",
         fontsize=11, fontweight="bold",
     )
 
@@ -520,7 +520,7 @@ def plot_coefficient_stability(
     ax.set_yticklabels(labels)
     ax.set_xlabel("OLS Coefficient on 401(k) Participation ($)")
     ax.set_title(
-        "Adding Controls Shrinks the Estimate — But Doesn't Reach the Causal Answer",
+        "Controlling for Income Removes Most of the Naive Gap",
         fontsize=11, fontweight="bold",
     )
     ax.legend(frameon=False)
@@ -567,10 +567,10 @@ def plot_evalue(
     ax.set_yticklabels(labels)
     ax.set_xlabel("E-value (minimum confounder strength on RR scale)")
     ax.set_title(
-        "A Confounder Would Need to Be Unusually Powerful to Explain Away $9,900",
+        "E-Value: How Strong a Confounder Could Explain the Estimate Away",
         fontsize=11, fontweight="bold",
     )
-    ax.legend(frameon=False, loc="lower right")
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3)
     plt.tight_layout()
     _save(fig, "06_evalue", fig_dir)
     return fig
