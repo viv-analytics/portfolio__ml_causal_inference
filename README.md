@@ -95,6 +95,7 @@ ml_causal_inference/
 │   ├── 06_sensitivity_analysis.ipynb   # DoWhy refutations · E-values · Stability
 │   └── 07_iv_2sls.ipynb                # IV/2SLS · First stage · LATE vs ATE
 ├── reports/figures/                    # 16 auto-generated PNGs
+├── reports/diagrams/                   # draw.io sources and PNGs
 ├── src/causal_401k/
 │   ├── __init__.py
 │   ├── constants.py    # Centralised thresholds, seeds, reference estimates
@@ -111,30 +112,9 @@ ml_causal_inference/
 
 ## Pipeline
 
-```
-Raw data (fetch_401K)
-  │
-  ▼
-01_problem_and_data   EDA, causal DAG, selection bias visualisation
-  │
-  ▼
-02_naive_regression   Baseline OLS, coefficient sensitivity as controls are added
-  │
-  ▼
-03_matching_ipw       PSM (1:1 NN), IPW, AIPW — overlap check, SMD balance test
-  │
-  ▼
-04_double_ml          Manual DML (Lasso + GBM nuisance), econml LinearDML
-  │
-  ▼
-05_causal_forests     CausalForestDML, CATE distribution, policy tree, ROI calc
-  │
-  ▼
-06_sensitivity        DoWhy refutations, coefficient stability, E-values
-  │
-  ▼
-07_iv_2sls            IV/2SLS via linearmodels, first-stage diagnostics, Wald check
-```
+![Pipeline of seven notebooks: problem and data, naive regression, matching and IPW, double ML, causal forests, sensitivity, and IV / 2SLS.](reports/diagrams/causal-inference-pipeline.png)
+
+Editable source: [`causal-inference-pipeline.drawio`](reports/diagrams/causal-inference-pipeline.drawio)
 
 Each notebook is self-contained and can be run independently. Notebooks 06–07 reference the ~$9,800 DML estimate from NB 04 as a constant.
 
@@ -146,7 +126,9 @@ Employees who enrol in 401(k) plans are systematically different from those who 
 
 ![Income and education are higher for participants before the plan even starts](reports/figures/01_selection_bias.png)
 
-![Causal structure: income and savings propensity confound both participation and wealth](reports/figures/01_causal_dag.png)
+![Causal graph. Observed confounders and an unobserved savings propensity affect both participation and wealth. Eligibility affects participation only and serves as the instrument.](reports/diagrams/causal-dag.png)
+
+Editable source: [`causal-dag.drawio`](reports/diagrams/causal-dag.drawio)
 
 Adding controls helps but doesn't eliminate the bias. The OLS coefficient shrinks monotonically from $27K to $12K as demographics, income, and household controls are added — but it never reaches the true causal estimate. The gap between full-OLS and DML is the signature of non-linear confounding that linear regression can't absorb.
 
