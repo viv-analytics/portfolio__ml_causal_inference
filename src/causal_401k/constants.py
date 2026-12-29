@@ -11,21 +11,32 @@ straightforward to run.
 DEFAULT_RANDOM_STATE: int = 42
 """Shared random seed used across all models and cross-fitting folds."""
 
-# ── Causal Estimates (consensus from NB 04–05) ────────────────────────────────
+# ── Estimates from Notebooks 02–05 ────────────────────────────────────────────
 
-CAUSAL_ATE: float = 9_800.0
+METHOD_RESULTS: dict[str, tuple[float, float, float]] = {
+    "Naive OLS (no controls)": (27_372.0, 24_578.0, 30_165.0),   # NB 02
+    "OLS with controls":       (11_068.0,  8_455.0, 13_681.0),   # NB 02
+    "PSM (1:1 NN)":            (13_179.0,  8_599.0, 17_572.0),   # NB 03 (effect on participants)
+    "IPW (stabilized)":        ( 9_432.0,  4_907.0, 13_444.0),   # NB 03
+    "AIPW (Doubly Robust)":    (12_283.0,  7_282.0, 17_283.0),   # NB 03
+    "Manual DML (Lasso)":      (11_238.0,  7_480.0, 14_996.0),   # NB 04
+    "Manual DML (GBM)":        (15_558.0, 12_438.0, 18_678.0),   # NB 04
+    "Causal Forest ATE":       (11_247.0, -7_854.0, 30_349.0),   # NB 05
+}
 """
-DML/Causal-Forest consensus ATE estimate (~$9,800).
+Estimate and 95% CI per method: (ate, ci_lower, ci_upper).
+Notebooks 01, 05, 06 and 07 read their comparison figures from here.
+Update these values when Notebooks 02–05 give new results.
+"""
+
+CAUSAL_ATE, CAUSAL_ATE_CI_LOW, CAUSAL_ATE_CI_HIGH = METHOD_RESULTS["Manual DML (Lasso)"]
+"""
+Reference ATE (~$11,200): cross-fitted double ML with Lasso nuisance models.
 Used as the reference line in coefficient stability and LATE comparison plots.
-Source: Notebooks 04–05 (econml LinearDML + CausalForestDML).
 """
 
-NAIVE_OLS_ATE: float = 19_300.0
-"""
-Naive OLS estimate with no controls — the biased starting point.
-Nearly 2× the causal estimate; gap is pure selection bias.
-Source: Notebook 02.
-"""
+NAIVE_OLS_ATE: float = METHOD_RESULTS["Naive OLS (no controls)"][0]
+"""Gap between participants and non-participants, with no controls."""
 
 # ── IV / Instrument Diagnostics ───────────────────────────────────────────────
 

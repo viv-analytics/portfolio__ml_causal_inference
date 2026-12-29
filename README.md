@@ -1,6 +1,6 @@
 # Causal Inference for 401(k) Policy Evaluation
 
-End-to-end causal analysis of a US retirement savings programme demonstrating: selection bias diagnosis, five causal estimation methods (PSM, IPW, AIPW, Double ML, Causal Forest), heterogeneous treatment effect estimation, sensitivity analysis, and IV/2SLS natural experiment cross-validation. True causal effect: **~$9,800 — roughly half the $19,500 naive estimate**.
+End-to-end causal analysis of a US retirement savings programme demonstrating: selection bias diagnosis, five causal estimation methods (PSM, IPW, AIPW, Double ML, Causal Forest), heterogeneous treatment effect estimation, sensitivity analysis, and an IV/2SLS natural experiment as a cross-check. The double ML estimate is **about $11,200, well under half of the $27,372 naive gap**. The instrument gives $7,327.
 
 ---
 
@@ -8,17 +8,19 @@ End-to-end causal analysis of a US retirement savings programme demonstrating: s
 
 | Method | Estimand | ATE / LATE | 95% CI | Note |
 |--------|----------|-----------|--------|------|
-| Naive OLS | ATE | $19,559 | ($18,200, $20,900) | ❌ selection bias |
-| OLS + controls | ATE | $12,000 | ($10,800, $13,200) | ❌ residual confounding |
-| PSM / IPW | ATE | $9,200–$9,500 | — | ✓ matched comparable groups |
-| AIPW (Doubly Robust) | ATE | $9,800 | ($8,600, $11,000) | ✓ robust to one misspecification |
-| Double ML | ATE | $9,800 | ($8,500, $11,100) | ✓ ML-powered residualization |
-| **Causal Forest** | **ATE** | **$9,900** | **($8,700, $11,100)** | ✓ individual-level effects |
-| **IV/2SLS** | **LATE** | **$7,327** | **($2,773, $11,881)** | ✓ natural experiment, compliers only |
+| Naive OLS | — | $27,372 | ($24,578, $30,165) | ❌ selection bias |
+| OLS + controls | ATE | $11,068 | ($8,455, $13,681) | assumes a linear model |
+| PSM (1:1) | ATT | $13,179 | ($8,599, $17,572) | matched comparable groups |
+| IPW | ATE | $9,432 | ($4,907, $13,444) | reweighted comparable groups |
+| AIPW (Doubly Robust) | ATE | $12,283 | ($7,282, $17,283) | robust to one misspecification |
+| **Double ML (Lasso)** | **ATE** | **$11,238** | **($7,480, $14,996)** | reference estimate |
+| Double ML (GBM) | ATE | $15,558 | ($12,438, $18,678) | sensitive to the nuisance model |
+| Causal Forest | ATE | $11,247 | (−$7,854, $30,349) | used for heterogeneity, interval includes zero |
+| **IV/2SLS** | **LATE** | **$7,327** | **($2,773, $11,881)** | natural experiment |
 
-*ATE = Average Treatment Effect (all employees). LATE = Local Average Treatment Effect (compliers only — employees who participate iff their employer offers the plan).*
+*ATE = Average Treatment Effect (all employees). ATT = effect on participants. LATE = Local Average Treatment Effect (compliers only — employees who participate iff their employer offers the plan). All methods except IV assume that every confounder is measured.*
 
-![Method comparison — all causal estimates converge on ~$9,800](reports/figures/04_ate_comparison.png)
+![Method comparison — adjusted estimates range from about $9,400 to $15,600, against a naive gap of $27,372](reports/figures/04_ate_comparison.png)
 
 ---
 
@@ -116,7 +118,7 @@ ml_causal_inference/
 
 Editable source: [`causal-inference-pipeline.drawio`](reports/diagrams/causal-inference-pipeline.drawio)
 
-Each notebook is self-contained and can be run independently. Notebooks 06–07 reference the ~$9,800 DML estimate from NB 04 as a constant.
+Each notebook is self-contained and can be run independently. The comparison figures from NB 02–05 are stored in `constants.py`, and notebooks 01, 05, 06 and 07 read them from there.
 
 ---
 
@@ -130,9 +132,9 @@ Employees who enrol in 401(k) plans are systematically different from those who 
 
 Editable source: [`causal-dag.drawio`](reports/diagrams/causal-dag.drawio)
 
-Adding controls helps but doesn't eliminate the bias. The OLS coefficient shrinks monotonically from $27K to $12K as demographics, income, and household controls are added — but it never reaches the true causal estimate. The gap between full-OLS and DML is the signature of non-linear confounding that linear regression can't absorb.
+Controlling for income does most of the work: the OLS coefficient falls from $27K to $12K. The other controls move it only slightly, to $11,068. Double ML with Lasso gives almost the same number ($11,238), so non-linear confounding is not what drives the result. Unmeasured confounding remains a risk for both.
 
-![OLS coefficient shrinks as controls are added but stays above the causal estimate](reports/figures/02_coefficient_path.png)
+![OLS coefficient falls once income is controlled for and ends close to the double ML estimate](reports/figures/02_coefficient_path.png)
 
 ---
 
@@ -144,7 +146,7 @@ PSM and IPW construct a synthetic control group of non-participants who look sta
 
 ![Propensity score overlap — common support is satisfied](reports/figures/03_propensity_overlap.png)
 
-After matching, all standardized mean differences (SMD) fall below the 0.1 threshold. The ATE estimate stabilises around $9,200–$9,500.
+After matching, all standardized mean differences (SMD) fall below the 0.1 threshold. Matching gives $13,179 for participants, and weighting gives $9,432 for all households. The intervals are wide and overlap.
 
 ![Matching eliminates covariate imbalance — all SMD below 0.1](reports/figures/03_balance_table.png)
 
@@ -170,23 +172,23 @@ A policy tree translates this into an actionable targeting rule. Income and age 
 
 ## Key Findings
 
-### The Estimate Is Robust
+### How Robust Is the Estimate?
 
 Four automated DoWhy stress-tests all pass: a randomly added confounder barely moves the estimate; replacing treatment with random noise collapses it to ~$0; estimates on 80% subsamples are stable; bootstrap variance is low.
 
 ![All four DoWhy refutation tests pass](reports/figures/06_refutation_tests.png)
 
-Coefficient stability confirms the monotone shrinkage pattern; the E-value of **1.57** means an unmeasured confounder would need to be simultaneously 1.57× more prevalent among participants *and* 1.57× more associated with wealth — a high bar after already controlling for income.
+These tests check the estimation, not the assumption that all confounders are measured. The E-value of **1.63** (1.47 for the lower confidence bound) covers that: an unmeasured confounder with risk ratios of about 1.6 with both participation and wealth could explain the effect away. That is a moderate association, so a strong savings propensity cannot be ruled out.
 
-![Coefficient stability from naive to DML](reports/figures/06_coefficient_stability.png)
+![Coefficient stability from the naive model to all controls, with the double ML estimate](reports/figures/06_coefficient_stability.png)
 
-![E-value — confounder needs 1.57× strength on both dimensions to explain away the result](reports/figures/06_evalue.png)
+![E-value — confounder needs 1.63× strength on both dimensions to explain away the result](reports/figures/06_evalue.png)
 
-### The Natural Experiment Agrees
+### The Natural Experiment Points the Same Way
 
 IV/2SLS uses employer-offered eligibility (`e401`) as a natural experiment — it's company policy, not the employee's choice. The first-stage F-statistic of **12,940** (threshold: 10) confirms eligibility is a strong instrument.
 
-The 2SLS LATE of **$7,327** is lower than the ATE of ~$9,800 because it captures only compliers — employees who participate iff their employer offers the plan. Always-takers (who'd find other savings vehicles regardless) benefit more and are excluded from the LATE.
+The 2SLS estimate of **$7,327** is lower than the double ML estimate of ~$11,200. Nobody in the data participates without eligibility, so there are no always-takers, and the LATE equals the effect on participants. The lower value may mean that the other methods still contain some savings propensity. The intervals overlap, so it may also be sampling noise.
 
 The Wald estimator (ITT ÷ compliance rate = $5,028 ÷ 0.686) exactly reproduces the 2SLS coefficient — confirming internal consistency.
 
@@ -199,10 +201,10 @@ The Wald estimator (ITT ÷ compliance rate = $5,028 ÷ 0.686) exactly reproduces
 ## Business Recommendations
 
 **1. The programme works — but the effect size should reset expectations.**
-The true causal effect (~$9,800) is real and statistically robust. But it is roughly half the $19,500 figure that naive analysis produces. Any ROI model built on the naive number overstates the programme's return by ~2×. Rebaseline financial projections accordingly.
+The estimated effect is about $7,000 to $12,000, depending on the assumptions. The naive gap is $27,372. Any ROI model built on the naive number overstates the programme's return by ~2.4× compared with double ML, and by more compared with the instrument. Rebaseline financial projections accordingly.
 
 **2. Target enrollment campaigns at mid-to-high income, middle-aged employees.**
-The Causal Forest identifies this group as having the highest individual treatment effects — they benefit most from participation. Blanket campaigns waste resources on employees whose counterfactual savings behaviour would be similar with or without a 401(k).
+The Causal Forest estimates the highest effects for incomes above $30K and ages 35–50. The estimates for incomes above about $105K are negative and rest on only 188 households, so treat them as unreliable. Blanket campaigns waste resources on employees whose counterfactual savings behaviour would be similar with or without a 401(k).
 
 **3. Focus on new employer adoption, not just increasing participation rates.**
 The IV/2SLS result shows that expanding employer eligibility (making the plan available where it currently isn't) produces a LATE of ~$7,300 per complier. Policies that extend 401(k) access to smaller firms or lower-wage sectors are likely to have real and measurable wealth effects on the employees who respond.
@@ -214,9 +216,9 @@ The CATE distribution shows near-zero effects for a meaningful minority. Expensi
 
 ## Design Decisions
 
-**Show the wrong answer first.** NB 02 deliberately starts with naive OLS to make the bias concrete before introducing corrections. Seeing $19,559 shrink to $9,800 across methods is more convincing than presenting the correct answer in isolation.
+**Show the wrong answer first.** NB 02 deliberately starts with naive OLS to make the bias concrete before introducing corrections. Seeing $27,372 shrink to $11,238 across methods is more convincing than presenting the correct answer in isolation.
 
-**Five methods with increasing rigour, not just one.** PSM/IPW, DML, and Causal Forest all assume conditional independence but relax different parametric constraints. Convergence across methods under different assumptions is itself evidence — if all five land on ~$9,800, it's unlikely to be a modelling artefact.
+**Five methods, not just one.** PSM/IPW, DML, and Causal Forest all assume conditional independence but relax different parametric constraints. They agree on the sign and give $9,400 to $15,600. Agreement does not protect against a confounder that all of them miss, which is why IV is included.
 
 **Cross-fitting in DML.** Without cross-fitting (sample splitting across folds), regularisation bias from Lasso or GBM leaks into the ATE estimate. Cross-fitting eliminates this via the Neyman orthogonality condition and is the key technical differentiator between DML and a simple two-step residual regression.
 
@@ -224,7 +226,7 @@ The CATE distribution shows near-zero effects for a meaningful minority. Expensi
 
 **IV/2SLS as independent validation, not the primary estimator.** Instrumental variables requires the exclusion restriction (eligibility affects wealth only through participation), which is untestable and somewhat fragile here (larger firms offer both 401(k) plans and higher wages). It is included as a robustness check under a different identification assumption, not as the headline estimate.
 
-**E-values over qualitative discussion of unmeasured confounding.** Saying "there might be unmeasured savings propensity" is vague. Saying "a confounder would need to be ≥1.57× as prevalent and ≥1.57× as strongly associated with the outcome to explain away the effect" is a specific, falsifiable claim.
+**E-values over qualitative discussion of unmeasured confounding.** Saying "there might be unmeasured savings propensity" is vague. Saying "a confounder would need to be ≥1.63× as prevalent and ≥1.63× as strongly associated with the outcome to explain away the effect" is a specific, falsifiable claim.
 
 ---
 
@@ -272,7 +274,7 @@ All figures are saved automatically to `reports/figures/`.
 | `05_policy_tree.png` | Decision tree for targeting maximum ROI |
 | `05_feature_importance.png` | CATE feature importance — income and age dominate |
 | `06_refutation_tests.png` | DoWhy automated stress-tests |
-| `06_coefficient_stability.png` | Monotone shrinkage from naive OLS to DML |
+| `06_coefficient_stability.png` | OLS coefficient by control set, with the DML reference |
 | `06_evalue.png` | E-value for unmeasured confounding |
 | `07_first_stage.png` | IV first stage — compliance rate by eligibility |
 | `07_late_vs_ate.png` | LATE vs ATE comparison including IV/2SLS |
