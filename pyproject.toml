@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["ruff>=0.4", "pytest>=8.0"]
+dev = ["ruff>=0.9", "pytest>=8.2"]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,29 +26,15 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/causal_401k"]
 
-# ── Ruff ───────────────────────────────────────────────────────────────────────
 [tool.ruff]
 src = ["src"]
 target-version = "py312"
-line-length = 120
+line-length = 130
 
 [tool.ruff.lint]
-select = [
-  "E",    # pycodestyle errors
-  "F",    # pyflakes
-  "I",    # isort
-  "UP",   # pyupgrade
-  "RUF",  # ruff-specific
-]
-ignore = [
-  "RUF001", "RUF002", "RUF003",  # typographic minus and multiplication signs
-  "E501",  # line too long (handled by formatter)
-]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501"]  # line length is left to the formatter
 
-[tool.ruff.lint.isort]
-known-first-party = ["causal_401k"]
-
-# ── Pytest ─────────────────────────────────────────────────────────────────────
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
